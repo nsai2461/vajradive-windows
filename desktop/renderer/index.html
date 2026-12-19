@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VajraDive 2.0 — Windows AI Desktop Assistant</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Custom Frameless Titlebar -->
+  <header class="titlebar">
+    <div class="titlebar-brand">
+      <div class="brand-orb">V</div>
+      <div class="brand-text">
+        <span class="brand-name">VAJRADIVE</span>
+        <span class="brand-badge">2.0 WIN64</span>
+      </div>
+      <span id="engine-status" class="status-pill status-connecting">Connecting...</span>
+    </div>
+
+    <div class="titlebar-center">
+      <label class="model-select-wrap" title="Select AI Model">
+        <span class="model-label">MODEL</span>
+        <select id="model-selector" class="model-select">
+          <option value="demo|demo:vajradive">Demo Mode (Offline)</option>
+          <option value="anthropic|claude-sonnet-4-20250514">Claude Sonnet 4 (Anthropic)</option>
+          <option value="anthropic|claude-3-5-haiku-20241022">Claude 3.5 Haiku (Anthropic)</option>
+          <option value="openai|gpt-4o">GPT-4o (OpenAI)</option>
+          <option value="openai|gpt-4o-mini">GPT-4o Mini (OpenAI)</option>
+          <option value="gemini|gemini-2.5-flash">Gemini 2.5 Flash (Google)</option>
+          <option value="gemini|gemini-2.5-pro">Gemini 2.5 Pro (Google)</option>
+          <option value="local|llama3.2-vision">Local AI (Ollama / LM Studio)</option>
+        </select>
+      </label>
+
+      <button id="btn-emergency-stop" class="btn-estop" title="Emergency Stop (Double-Esc or Ctrl+Shift+Esc)">
+        <span class="estop-dot"></span>
+        <span id="estop-label">EMERGENCY STOP</span>
+      </button>
+    </div>
+
+    <div class="titlebar-controls">
+      <button id="btn-min" class="win-btn" title="Minimize">&#x2013;</button>
+      <button id="btn-max" class="win-btn" title="Maximize">&#x25A1;</button>
+      <button id="btn-close" class="win-btn win-close" title="Minimize to System Tray">&#x2715;</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="sidebar">
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="assistant">
+          <span class="nav-icon">&#x2728;</span>
+          <span>Assistant</span>
+        </button>
+        <button class="nav-item" data-view="workspace">
+          <span class="nav-icon">&#x29C9;</span>
+          <span>Windows &amp; Files</span>
+        </button>
+        <button class="nav-item" data-view="history">
+          <span class="nav-icon">&#x23F3;</span>
+          <span>Task History</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-icon">&#x2699;</span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="voice-card" id="voice-card">
+          <div class="voice-orb" id="voice-orb">
+            <div class="voice-ring"></div>
+            <span>&#x1F3A4;</span>
+          </div>
+          <div class="voice-meta">
+            <div class="voice-title" id="voice-status-text">Voice Ready</div>
+            <div class="voice-sub">Ctrl+Shift+Space</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- VIEW 1: ASSISTANT -->
+      <section id="view-assistant" class="view active">
+        <div class="assistant-grid">
+          <!-- Chat & Voice Column -->
+          <div class="chat-panel glass-panel">
+            <div class="panel-header">
+              <h2>AI Desktop Assistant</h2>
+              <div class="quick-chips">
+                <button class="chip" data-prompt="Analyze my current Windows screen">Analyze Screen</button>
+                <button class="chip" data-prompt="Open Notepad">Open Notepad</button>
+                <button class="chip" data-prompt="Open Calculator">Calculator</button>
+              </div>
+            </div>
+
+            <div id="chat-messages" class="chat-messages">
+              <div class="msg msg-assistant">
+                <div class="msg-avatar">V</div>
+                <div class="msg-bubble">
+                  <div class="msg-title">VajraDive 2.0 Ready</div>
+                  <p>I'm running natively on Windows. Ask me to analyze your screen, launch apps, manage windows, browse URLs, or automate mouse &amp; keyboard tasks. All consequential actions require your explicit approval.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="chat-input-bar">
+              <button id="btn-voice" class="btn-icon-circle" title="Speak via Windows Speech Recognition">
+                &#x1F3A4;
+              </button>
+              <input id="chat-input" type="text" placeholder="Ask VajraDive to inspect your screen or perform a Windows task..." autocomplete="off" />
+              <button id="btn-send" class="btn-primary">Send</button>
+            </div>
+          </div>
+
+          <!-- Right Telemetry Column: Screen Preview + Activity -->
+          <div class="telemetry-col">
+            <div class="glass-panel preview-panel">
+              <div class="panel-header">
+                <h3>Live Screen Preview</h3>
+                <div class="panel-actions">
+                  <span id="screen-res" class="meta-badge">--</span>
+                  <button id="btn-refresh-screen" class="btn-ghost btn-sm">Capture</button>
+                </div>
+              </div>
+              <div class="preview-frame-wrap">
+                <img id="screen-preview-img" alt="Windows Screen Preview" />
+                <div id="preview-overlay" class="preview-overlay">Capturing display...</div>
+              </div>
+            </div>
+
+            <div class="glass-panel activity-panel">
+              <div class="panel-header">
+                <h3>AI Activity Panel</h3>
+                <span class="meta-badge">Live</span>
+              </div>
+              <div id="activity-list" class="activity-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: WINDOWS & FILES -->
+      <section id="view-workspace" class="view">
+        <div class="workspace-grid">
+          <div class="glass-panel">
+            <div class="panel-header">
+              <h2>Active Windows (Win32 / UIA)</h2>
+              <button id="btn-refresh-windows" class="btn-ghost btn-sm">Refresh</button>
+            </div>
+            <div id="windows-list" class="list-container"></div>
+          </div>
+
+          <div class="glass-panel">
+            <div class="panel-header">
+              <h2>File &amp; Folder Navigator</h2>
+              <div class="file-nav-bar">
+                <input id="file-path-input" type="text" placeholder="C:\Users" />
+                <button id="btn-browse-path" class="btn-primary btn-sm">Go</button>
+                <button id="btn-open-explorer" class="btn-ghost btn-sm">Open Explorer</button>
+              </div>
+            </div>
+            <div id="files-list" class="list-container"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: TASK HISTORY -->
+      <section id="view-history" class="view">
+        <div class="glass-panel full-panel">
+          <div class="panel-header">
+            <h2>Task &amp; Conversation History</h2>
+            <button id="btn-clear-history" class="btn-danger btn-sm">Clear History</button>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SETTINGS -->
+      <section id="view-settings" class="view">
+        <div class="settings-grid">
+          <div class="glass-panel">
+            <div class="panel-header">
+              <h2>Windows Credential Manager (API Keys)</h2>
+              <span class="meta-badge">Encrypted Vault</span>
+            </div>
+            <div class="settings-form">
+              <div class="cred-row">
+                <label>Anthropic (Claude) <span id="cred-status-anthropic" class="cred-pill">Not Set</span></label>
+                <div class="cred-input-group">
+                  <input id="key-anthropic" type="password" placeholder="sk-ant-..." />
+                  <button class="btn-primary btn-sm save-cred" data-provider="anthropic">Save</button>
+                </div>
+              </div>
+              <div class="cred-row">
+                <label>OpenAI <span id="cred-status-openai" class="cred-pill">Not Set</span></label>
+                <div class="cred-input-group">
+                  <input id="key-openai" type="password" placeholder="sk-..." />
+                  <button class="btn-primary btn-sm save-cred" data-provider="openai">Save</button>
+                </div>
+              </div>
+              <div class="cred-row">
+                <label>Google Gemini <span id="cred-status-gemini" class="cred-pill">Not Set</span></label>
+                <div class="cred-input-group">
+                  <input id="key-gemini" type="password" placeholder="AIza..." />
+                  <button class="btn-primary btn-sm save-cred" data-provider="gemini">Save</button>
+                </div>
+              </div>
+              <div class="cred-row">
+                <label>Local AI Endpoint (Ollama / LM Studio)</label>
+                <div class="cred-input-group">
+                  <input id="local-url" type="text" value="http://localhost:11434/v1" />
+                  <input id="local-model" type="text" value="llama3.2-vision" style="max-width: 170px;" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel">
+            <div class="panel-header">
+              <h2>Assistant &amp; Safety Preferences</h2>
+            </div>
+            <div class="settings-form">
+              <label class="toggle-row">
+                <span>Require Approval for Consequential Actions</span>
+                <input id="setting-approval" type="checkbox" checked />
+              </label>
+              <label class="toggle-row">
+                <span>Speak AI Responses (Windows SAPI TTS)</span>
+                <input id="setting-tts" type="checkbox" />
+              </label>
+              <div class="cred-row">
+                <label>Global Activation Shortcut</label>
+                <input id="setting-shortcut" type="text" value="CommandOrControl+Shift+Space" />
+              </div>
+              <div class="cred-row">
+                <label>Emergency Stop</label>
+                <p class="muted-text">Press <strong>Esc twice</strong> anywhere, <strong>Ctrl+Shift+Esc</strong>, or click the Emergency Stop button to immediately halt all automation.</p>
+              </div>
+              <button id="btn-save-settings" class="btn-primary">Save Settings</button>
+              <span id="settings-saved-msg" class="saved-toast"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+{
+  "name": "vajradive",
+  "version": "2.0.0",
+  "description": "VajraDive 2.0 — Native Windows AI Desktop Assistant",
+  "main": "electron/main.js",
+  "author": "VajraDive Contributors (derived from Freefall)",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.vajradive.desktop",
+    "productName": "VajraDive",
+    "copyright": "Copyright © 2026 VajraDive Contributors",
+    "directories": {
+      "output": "../dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "renderer/**/*",
+      "build/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../build/engine",
+        "to": "engine",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "VajraDive-${version}-x64.${ext}"
+    },
+    "nsis": {
+      "artifactName": "VajraDive-Setup.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "VajraDive",
+      "uninstallDisplayName": "VajraDive 2.0",
+      "runAfterFinish": true
+    }
+  }
+}
